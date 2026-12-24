@@ -389,34 +389,6 @@ jobs:
 
 
       # ------------------------------------------------------------
-      # 发布 Release
-      # ------------------------------------------------------------
-
-      - name: Publish GitHub Release
-        if: steps.existing.outputs.exists != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-          CUSTOM_TAG: ${{ steps.release.outputs.custom_tag }}
-
-          BUILD_VERSION: ${{ steps.release.outputs.build_version }}
-
-          UPSTREAM_TAG: ${{ steps.release.outputs.upstream_tag }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          gh release create \
-            "$CUSTOM_TAG" \
-            "$ZIP_PATH" \
-            --repo "$GITHUB_REPOSITORY" \
-            --target main \
-            --title "Hybrid Mount $CUSTOM_TAG" \
-            --notes \
-            "Based on upstream ${UPSTREAM_TAG}. Restores Hybrid Mount management of /apex."
-
-
-      # ------------------------------------------------------------
       # 生成 update.json
       # ------------------------------------------------------------
 
@@ -426,6 +398,8 @@ jobs:
           CUSTOM_VERSION: ${{ steps.release.outputs.custom_version }}
 
           CUSTOM_TAG: ${{ steps.release.outputs.custom_tag }}
+
+          BUILD_VERSION: ${{ steps.release.outputs.build_version }}
 
           UPSTREAM_TAG: ${{ steps.release.outputs.upstream_tag }}
         shell: bash
@@ -523,6 +497,32 @@ jobs:
 
               f.write("\n")
           PY
+
+
+      # ------------------------------------------------------------
+      # 发布 Release
+      # ------------------------------------------------------------
+
+      - name: Publish GitHub Release
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+          CUSTOM_TAG: ${{ steps.release.outputs.custom_tag }}
+
+          UPSTREAM_TAG: ${{ steps.release.outputs.upstream_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          gh release create \
+            "$CUSTOM_TAG" \
+            "$ZIP_PATH" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target main \
+            --title "Hybrid Mount $CUSTOM_TAG" \
+            --notes \
+            "Based on upstream ${UPSTREAM_TAG}. Restores Hybrid Mount management of /apex."
 
 
       # ------------------------------------------------------------

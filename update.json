@@ -1,6 +1,6 @@
 {
-  "version": "6.3.0-apex",
-  "versionCode": 603000,
-  "zipUrl": "https://github.com/lunb0213/meta-hybrid_mount-keep_apex/releases/download/v6.3.0-apex/Hybrid-Mount-6.3.0-1.zip",
+  "version": "6.3.0-apex.1",
+  "versionCode": 603001000,
+  "zipUrl": "https://github.com/lunb0213/meta-hybrid_mount-keep_apex/releases/download/v6.3.0-apex.1/Hybrid-Mount-6.3.0-apex.1-1.zip",
   "changelog": "https://github.com/Hybrid-Mount/meta-hybrid_mount/releases/tag/v6.3.0"
 }
