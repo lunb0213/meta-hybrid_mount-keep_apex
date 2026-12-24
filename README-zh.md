@@ -13,7 +13,7 @@
 - 必要时同步调整相关测试
 - 自动将模块 `updateJson` 指向本仓库
 - 使用上游项目自己的 `cargo xtask` 构建系统
-- 自动发布 `vX.Y.Z-apex` 版本
+- 自动发布 `vX.Y.Z-apex.N` 版本
 - 自动维护 `update.json`
 - 不需要长期 Merge / Rebase 上游源码
 - 不积累传统 Fork 的分叉历史
@@ -39,13 +39,13 @@
 v6.1.4
 
 本项目：
-v6.1.4-apex
+v6.1.4-apex.1
 ```
 
 构建产物类似：
 
 ```text
-Hybrid-Mount-6.1.4-apex-xxxx.zip
+Hybrid-Mount-6.1.4-apex.1-xxxx.zip
 ```
 
 ## 为什么需要这个项目
@@ -196,31 +196,24 @@ https://raw.githubusercontent.com/<owner>/<repo>/main/update.json
 
 ## 版本规则
 
-假设上游发布：
+假设上游发布 `v6.1.4`，且工作流中的 `APEX_BUILD_REVISION` 为 `1`，本项目发布：
 
 ```text
-v6.1.4
+v6.1.4-apex.1
 ```
 
-本项目发布：
+模块版本和 `versionCode` 分别为：
 
 ```text
-v6.1.4-apex
+6.1.4-apex.1
+601005000
 ```
 
-模块版本类似：
+上游 `xtask` 将稳定的基础版本编码为 `U*1000+999`。对于 `apex.N` 版本，包内 `module.prop` 和 `update.json` 都统一编码为 `U*1000+999+N`，其中 `N` 是工作流中的 `APEX_BUILD_REVISION`。这 99 个版本码位于基础版本之后、下一个数字版本的 `alpha.1` 候选版之前。当某个上游版本已经发布过自定义包，而补丁或构建逻辑又需要再次发布时，将 `APEX_BUILD_REVISION` 递增（1-99）。
 
-```text
-6.1.4-apex
-```
+`6.3.1-rc.4` 这类上游预发布版本继续使用官方基础版本号和候选版 `versionCode`；自定义 Release 标签和更新版本号仍追加 `-apex.N`。
 
-对应 `versionCode` 根据上游数字版本计算：
-
-```text
-601004
-```
-
-版本号以上游 Release Tag 为唯一真值。
+发布版本以上游 Release Tag 和 `APEX_BUILD_REVISION` 为唯一真值。
 
 ## 构建
 

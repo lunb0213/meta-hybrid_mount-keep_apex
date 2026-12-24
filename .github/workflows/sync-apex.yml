@@ -1,5 +1,10 @@
 name: Sync Upstream + Restore APEX
 
+env:
+  # Increment this (1-99) when a patcher or build change must be republished
+  # for an upstream version whose custom release already exists.
+  APEX_BUILD_REVISION: "1"
+
 on:
   workflow_dispatch:
 
@@ -68,14 +73,26 @@ jobs:
             exit 1
           fi
 
-          BUILD_VERSION="$BASE_VERSION"
-          CUSTOM_VERSION="${BASE_VERSION}-apex"
+          REVISION="${APEX_BUILD_REVISION:-}"
+
+          if [[ ! "$REVISION" =~ ^[1-9][0-9]?$ ]]; then
+            echo "Invalid APEX_BUILD_REVISION: $REVISION" >&2
+            exit 1
+          fi
+
+          CUSTOM_VERSION="${BASE_VERSION}-apex.${REVISION}"
           CUSTOM_TAG="v${CUSTOM_VERSION}"
 
-          echo "upstream_tag=$UPSTREAM_TAG" \
-            >> "$GITHUB_OUTPUT"
+          if [[ "$BASE_VERSION" == *-* ]]; then
+            # Upstream pre-release codes already have their own candidate
+            # slots. Keep that official package version and encode it with
+            # xtask's existing rules.
+            BUILD_VERSION="$BASE_VERSION"
+          else
+            BUILD_VERSION="$CUSTOM_VERSION"
+          fi
 
-          echo "base_version=$BASE_VERSION" \
+          echo "upstream_tag=$UPSTREAM_TAG" \
             >> "$GITHUB_OUTPUT"
 
           echo "build_version=$BUILD_VERSION" \
@@ -88,6 +105,8 @@ jobs:
             >> "$GITHUB_OUTPUT"
 
           echo "Upstream release: $UPSTREAM_TAG"
+          echo "APEX revision:    $REVISION"
+          echo "Package version:  $BUILD_VERSION"
           echo "Custom release:   $CUSTOM_TAG"
 
 
@@ -278,6 +297,24 @@ jobs:
 
 
       # ------------------------------------------------------------
+      # 验证 APEX 分区布局补丁
+      # ------------------------------------------------------------
+
+      - name: Test APEX partition layout patch
+        if: steps.existing.outputs.exists != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cd "$UPSTREAM_WORKDIR"
+
+          cargo test --locked --bin hybrid-mount \
+            framework::scan::partitions::tests::
+
+          cargo test --locked -p xtask --bin xtask
+
+
+      # ------------------------------------------------------------
       # 设置自定义版本
       #
       # 官方 v6.1.4 tag 中 Cargo.toml 有可能仍是 6.1.3，
@@ -362,6 +399,8 @@ jobs:
 
           CUSTOM_TAG: ${{ steps.release.outputs.custom_tag }}
 
+          BUILD_VERSION: ${{ steps.release.outputs.build_version }}
+
           UPSTREAM_TAG: ${{ steps.release.outputs.upstream_tag }}
         shell: bash
         run: |
@@ -388,43 +427,31 @@ jobs:
 
           CUSTOM_TAG: ${{ steps.release.outputs.custom_tag }}
 
-          BASE_VERSION: ${{ steps.release.outputs.base_version }}
-
           UPSTREAM_TAG: ${{ steps.release.outputs.upstream_tag }}
         shell: bash
         run: |
           set -euo pipefail
 
-          VERSION_CODE="$(
-            BASE_VERSION="$BASE_VERSION" \
-            python3 - <<'PY'
-          import os
-          import re
+          cd "$UPSTREAM_WORKDIR"
 
-          version = os.environ["BASE_VERSION"]
-
-          match = re.match(
-              r"^(\d+)\.(\d+)\.(\d+)",
-              version,
-          )
-
-          if not match:
-              raise SystemExit(
-                  "Invalid version: " + version
-              )
-
-          major, minor, patch = map(
-              int,
-              match.groups(),
-          )
-
-          print(
-              major * 100000
-              + minor * 1000
-              + patch
-          )
-          PY
+          VERSION_FACTS="$(
+            cargo run --offline --quiet \
+              -p xtask --bin xtask -- \
+              release-version "$BUILD_VERSION"
           )"
+
+          VERSION_CODE="$(
+            printf '%s\n' "$VERSION_FACTS" \
+              | sed -n 's/^version_code=//p'
+          )"
+
+          if [ -z "$VERSION_CODE" ]; then
+            echo "Unable to determine versionCode for $BUILD_VERSION" >&2
+            exit 1
+          fi
+
+          echo "Package version: $BUILD_VERSION ($VERSION_CODE)"
+          echo "Update version:  $CUSTOM_VERSION"
 
           CUSTOM_VERSION="$CUSTOM_VERSION" \
           CUSTOM_TAG="$CUSTOM_TAG" \

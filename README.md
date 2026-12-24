@@ -13,7 +13,7 @@ This repository does **not** maintain a long-lived fork of the full upstream sou
 - Adjusts related tests when needed
 - Redirects the module `updateJson` to this repository
 - Builds using the upstream project's own `cargo xtask` build system
-- Publishes releases using the `vX.Y.Z-apex` naming convention
+- Publishes releases using the `vX.Y.Z-apex.N` naming convention
 - Automatically maintains `update.json`
 - Avoids long-lived merges, rebases, and accumulated fork history
 
@@ -38,13 +38,13 @@ Upstream:
 v6.1.4
 
 This project:
-v6.1.4-apex
+v6.1.4-apex.1
 ```
 
 The generated package will look similar to:
 
 ```text
-Hybrid-Mount-6.1.4-apex-xxxx.zip
+Hybrid-Mount-6.1.4-apex.1-xxxx.zip
 ```
 
 ## Why This Project Exists
@@ -183,31 +183,23 @@ This means installations of this project continue receiving `-apex` releases ins
 
 ## Versioning
 
-If upstream releases:
+If upstream releases `v6.1.4` while `APEX_BUILD_REVISION` is `1`, this project publishes:
 
 ```text
-v6.1.4
+v6.1.4-apex.1
 ```
 
-this project publishes:
+with a package version and version code of:
 
 ```text
-v6.1.4-apex
+6.1.4-apex.1
+601005000
 ```
 
-with a package version similar to:
+The upstream `xtask` encodes a stable base release as `U*1000+999`. For an `apex.N` version, both the packaged `module.prop` and `update.json` encode `U*1000+999+N`, so `N` is the `APEX_BUILD_REVISION` from the workflow. These 99 codes sit in the gap after the base release and before the next numeric version's `alpha.1` candidate. Increment `APEX_BUILD_REVISION` (1-99) when a patcher or build change must be published again for an upstream version that already has a custom release.
 
-```text
-6.1.4-apex
-```
-
-and a version code derived from the upstream numeric version:
-
-```text
-601004
-```
-
-The upstream release tag is treated as the source of truth for the version number.
+Upstream pre-release bases such as `6.3.1-rc.4` keep their official base version and candidate `versionCode`; the custom release tag and update version still append `-apex.N`.
+The workflow treats the upstream release tag and `APEX_BUILD_REVISION` as the source of truth for the published version.
 
 ## Build
 
